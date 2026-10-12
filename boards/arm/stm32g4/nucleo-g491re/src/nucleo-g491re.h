@@ -53,10 +53,30 @@
 #define GPIO_BTN_USER   (GPIO_INPUT | GPIO_FLOAT | GPIO_EXTI | \
                          GPIO_PORTC | GPIO_PIN13)
 
+/* PWM */
+
+#define NUCLEOG491RE_PWMTIMER   1
+
 /****************************************************************************
  * Public Function Prototypes
  ****************************************************************************/
 
 int stm32_bringup(void);
+
+#ifdef CONFIG_PWM
+int stm32_pwm_setup(void);
+#endif
+
+#ifdef CONFIG_ADC
+int stm32_adc_setup(void);
+#endif
+
+#ifdef CONFIG_STM32_FOC
+int stm32_foc_setup(void);
+#endif
+
+#ifdef CONFIG_MATH_CORDIC
+int stm32_cordic_setup(void);
+#endif
 
 #endif /* __BOARDS_ARM_STM32G4_NUCLEO_G491RE_SRC_NUCLEO_G491RE_H */

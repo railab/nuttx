@@ -187,6 +187,70 @@
 #define GPIO_I2C1_SCL                  GPIO_I2C1_SCL_3     /* PB8 */
 #define GPIO_I2C1_SDA                  GPIO_I2C1_SDA_3     /* PB9 */
 
+/* USART2 shares the ST-LINK virtual COM port pins with LPUART1; enable
+ * one of them.
+ */
+
+#define GPIO_USART2_TX                 GPIO_USART2_TX_1    /* PA2 */
+#define GPIO_USART2_RX                 GPIO_USART2_RX_1    /* PA3 */
+
+/* TIM1 PWM on the Arduino and Morpho headers */
+
+#define GPIO_TIM1_CH1OUT               (GPIO_TIM1_CH1OUT_1 | GPIO_SPEED_50MHz)  /* PA8 */
+#define GPIO_TIM1_CH1NOUT              (GPIO_TIM1_CH1NOUT_2 | GPIO_SPEED_50MHz) /* PA11 */
+#define GPIO_TIM1_CH2OUT               (GPIO_TIM1_CH2OUT_1 | GPIO_SPEED_50MHz)  /* PA9 */
+#define GPIO_TIM1_CH2NOUT              (GPIO_TIM1_CH2NOUT_1 | GPIO_SPEED_50MHz) /* PA12 */
+#define GPIO_TIM1_CH3OUT               (GPIO_TIM1_CH3OUT_1 | GPIO_SPEED_50MHz)  /* PA10 */
+#define GPIO_TIM1_CH3NOUT              (GPIO_TIM1_CH3NOUT_1 | GPIO_SPEED_50MHz) /* PB1 */
+#define GPIO_TIM1_CH4OUT               (GPIO_TIM1_CH4OUT_2 | GPIO_SPEED_50MHz)  /* PC3 */
+
+/* ADC1 DMA channel */
+
+#define ADC1_DMA_CHAN                  DMAMAP_DMA12_ADC1_0 /* DMA1 */
+
+#ifdef CONFIG_BOARD_STM32_IHM16M1
+
+/* X-NUCLEO-IHM16M1 expansion board with the STSPIN830 driver.  The TIM1
+ * complementary outputs are not used, the driver takes the EN_U/V/W pins.
+ */
+
+#  undef GPIO_TIM1_CH1OUT
+#  undef GPIO_TIM1_CH2OUT
+#  undef GPIO_TIM1_CH3OUT
+#  undef GPIO_TIM1_CH4OUT
+
+#  define GPIO_TIM1_CH1OUT             (GPIO_TIM1_CH1OUT_1 | GPIO_SPEED_50MHz) /* PA8  - U high */
+#  define GPIO_TIM1_CH2OUT             (GPIO_TIM1_CH2OUT_1 | GPIO_SPEED_50MHz) /* PA9  - V high */
+#  define GPIO_TIM1_CH3OUT             (GPIO_TIM1_CH3OUT_1 | GPIO_SPEED_50MHz) /* PA10 - W high */
+#  define GPIO_TIM1_CH4OUT             0                                       /* not an output */
+
+/* UVW enable */
+
+#  define GPIO_FOC_EN_U                (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTB | GPIO_PIN13)
+#  define GPIO_FOC_EN_V                (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTB | GPIO_PIN14)
+#  define GPIO_FOC_EN_W                (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTB | GPIO_PIN15)
+
+/* EN_FAULT */
+
+#  define GPIO_FOC_ENFAULT             (GPIO_OUTPUT | GPIO_OPENDRAIN | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTB | GPIO_PIN12)
+
+/* Debug pins */
+
+#  define GPIO_FOC_DEBUG0              (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTB | GPIO_PIN8)
+#  define GPIO_FOC_DEBUG1              (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTB | GPIO_PIN9)
+#  define GPIO_FOC_DEBUG2              (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTC | GPIO_PIN6)
+#  define GPIO_FOC_DEBUG3              (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_50MHz | \
+                                        GPIO_OUTPUT_CLEAR | GPIO_PORTA | GPIO_PIN12)
+
+#endif /* CONFIG_BOARD_STM32_IHM16M1 */
+
 /* User LEDs */
 
 #define BOARD_LED1                     0 /* User LD2 */

@@ -36,6 +36,24 @@ if(CONFIG_STM32_SPI)
   list(APPEND SRCS stm32_spi.c)
 endif()
 
+if(NOT CONFIG_STM32_FOC)
+  if(CONFIG_PWM)
+    list(APPEND SRCS stm32_pwm.c)
+  endif()
+
+  if(CONFIG_ADC)
+    list(APPEND SRCS stm32_adc.c)
+  endif()
+endif()
+
+if(CONFIG_BOARD_STM32_IHM16M1)
+  list(APPEND SRCS stm32_foc_ihm16m1.c)
+endif()
+
+if(CONFIG_MATH_CORDIC)
+  list(APPEND SRCS stm32_cordic.c)
+endif()
+
 target_sources(board PRIVATE ${SRCS})
 
 set_property(GLOBAL PROPERTY LD_SCRIPT "${NUTTX_BOARD_DIR}/scripts/ld.script")
