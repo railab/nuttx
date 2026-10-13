@@ -251,6 +251,38 @@ to register signals with the GPIO driver. The number of allowed signals
 is configured with ``CONFIG_DEV_NSIGNALS``. ``CONFIG_GPIO_PROCFS`` adds
 ``/proc/gpio``, described above.
 
+GPIO Groups
+===========
+
+``CONFIG_GPIO_GROUP`` adds a character driver that reads or drives a fixed
+group of up to 32 I/O expander pins at once. The board registers the group
+with ``gpio_group_register()`` from ``include/nuttx/ioexpander/gpio_group.h``.
+``read()`` returns a ``uint32_t`` with bit ``i`` holding ``pins[i]``, and
+``write()`` drives the pins from a ``uint32_t`` the same way; on an input
+group it fails with ``-EACCES``. A lower half with the
+``CONFIG_IOEXPANDER_MULTIPIN`` operations accesses the group in one call,
+others pin by pin.
+
+.. code-block:: c
+
+  uint32_t bits;
+  int fd = open("/dev/gpiogroup0", O_RDONLY);
+  read(fd, &bits, sizeof(bits));
+
+Differences from the Linux GPIO interface
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The Linux GPIO character device lets an application request any set of
+lines at run time, with a separate setting for each line and a mask on
+writes. A GPIO group is simpler, by design:
+
+* The board defines each group, like any other NuttX device. The
+  application only opens it.
+* All pins of a group have one direction. A group is meant to read or
+  drive a whole port or bus.
+* A write drives every pin, with no mask. A group is one value; pins
+  that change independently belong in a separate group.
+
 IO Expander Device Drivers
 ==========================
 
