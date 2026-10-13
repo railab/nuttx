@@ -236,6 +236,14 @@ config NRF52_GPIOTE
 	bool "GPIOTE (GPIO interrupts)"
 	default n
 
+config NRF52_GPIOCHIP
+	bool "GPIO ports as I/O expander"
+	default n
+	depends on IOEXPANDER
+	---help---
+		Expose the GPIO ports as an I/O expander, so pin groups can be
+		read or driven at once (e.g. through the GPIO group driver).
+
 config NRF52_UART0
 	bool "UART0"
 	default n

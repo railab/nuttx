@@ -57,6 +57,10 @@ ifeq ($(CONFIG_NRF52_GPIOTE),y)
 CHIP_CSRCS += nrf52_gpiote.c
 endif
 
+ifeq ($(CONFIG_NRF52_GPIOCHIP),y)
+CHIP_CSRCS += nrf52_gpiochip.c
+endif
+
 CHIP_CSRCS += nrf52_serial.c
 
 ifeq ($(CONFIG_NRF52_WDT),y)
