@@ -63,6 +63,10 @@ if(CONFIG_NRF52_GPIOTE)
   list(APPEND SRCS nrf52_gpiote.c)
 endif()
 
+if(CONFIG_NRF52_GPIOCHIP)
+  list(APPEND SRCS nrf52_gpiochip.c)
+endif()
+
 if(CONFIG_NRF52_WDT)
   list(APPEND SRCS nrf52_wdt.c)
 

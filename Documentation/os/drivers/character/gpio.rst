@@ -270,6 +270,11 @@ operations are refused with ``-ENOTSUP``.
 
 Whether the pins change at the same instant depends on the lower half.
 
+On-chip GPIO ports as lower half:
+
+* ``CONFIG_NRF52_GPIOCHIP``: one ``OUTSET`` and one ``OUTCLR`` write per
+  port, so pins going high change one write before pins going low.
+
 .. code-block:: c
 
   uint32_t bits;
