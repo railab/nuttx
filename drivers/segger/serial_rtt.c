@@ -313,13 +313,25 @@ static void serial_rtt_dmasend(FAR struct uart_dev_s *dev)
   FAR struct uart_dmaxfer_s *xfer = &dev->dmatx;
   size_t len;
 
-  SEGGER_RTT_BLOCK_IF_FIFO_FULL(rtt->channel);
+  /* The RTT library applies the configured SEGGER_RTT_MODE: skip or trim
+   * when the up-buffer is full, or block until the host makes room.
+   */
+
   len = SEGGER_RTT_WriteNoLock(rtt->channel, xfer->buffer, xfer->length);
   if (len == xfer->length && xfer->nlength)
     {
       len += SEGGER_RTT_WriteNoLock(rtt->channel, xfer->nbuffer,
                                     xfer->nlength);
     }
+
+#ifndef CONFIG_SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL
+  /* Non-blocking modes drop what did not fit.  Report the whole transfer
+   * as sent so the data is not kept to wait for a host that may never
+   * read it.
+   */
+
+  len = xfer->length + xfer->nlength;
+#endif
 
   xfer->nbytes = len;
   uart_xmitchars_done(dev);
@@ -382,7 +394,6 @@ static void serial_rtt_send(FAR struct uart_dev_s *dev, int ch)
 {
   FAR struct serial_rtt_s *rtt = dev->priv;
 
-  SEGGER_RTT_BLOCK_IF_FIFO_FULL(rtt->channel);
   SEGGER_RTT_PutChar(rtt->channel, ch);
 }
 
@@ -400,9 +411,17 @@ static void serial_rtt_txint(FAR struct uart_dev_s *dev, bool enable)
 
 static bool serial_rtt_txready(FAR struct uart_dev_s *dev)
 {
+#ifdef CONFIG_SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL
   FAR struct serial_rtt_s *rtt = dev->priv;
 
   return SEGGER_RTT_GetAvailWriteSpace(rtt->channel) != 0;
+#else
+  /* Non-blocking modes never wait for the host: a full up-buffer drops
+   * output instead of holding every writer on the TX buffer.
+   */
+
+  return true;
+#endif
 }
 
 /****************************************************************************
@@ -411,9 +430,17 @@ static bool serial_rtt_txready(FAR struct uart_dev_s *dev)
 
 static bool serial_rtt_txempty(FAR struct uart_dev_s *dev)
 {
+#ifdef CONFIG_SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL
   FAR struct serial_rtt_s *rtt = dev->priv;
 
   return SEGGER_RTT_GetBytesInBuffer(rtt->channel) == 0;
+#else
+  /* Nothing waits for the host in the non-blocking modes, so there is
+   * nothing for tcdrain() or close() to wait for either.
+   */
+
+  return true;
+#endif
 }
 
 /****************************************************************************
