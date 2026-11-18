@@ -1750,6 +1750,7 @@ static int rptun_dev_stop(FAR struct remoteproc *rproc)
 static int rptun_dev_reset(FAR struct rptun_priv_s *priv, unsigned long val)
 {
   int timeout = CONFIG_RPTUN_STATUS_TIMEOUT_MS;
+  clock_t deadline;
   int ret = -ENOTSUP;
 
   if (priv->rproc.rsc_table == NULL)
@@ -1782,8 +1783,18 @@ static int rptun_dev_reset(FAR struct rptun_priv_s *priv, unsigned long val)
           return OK;
         }
 
+      /* nxsig_usleep() sleeps for at least one system tick, so counting
+       * iterations would stretch the timeout by up to USEC_PER_TICK / 1000.
+       * Measure the elapsed time in thread context instead.  In interrupt
+       * context the system clock may not advance, so count the busy-wait
+       * delays there.
+       */
+
+      deadline = clock_systime_ticks() +
+                 MSEC2TICK(CONFIG_RPTUN_STATUS_TIMEOUT_MS);
+
       ret = -ETIMEDOUT;
-      while (timeout-- > 0)
+      for (; ; )
         {
           if (RPTUN_STATUS_CHECK(rptun_get_peer_status(priv), val))
             {
@@ -1799,10 +1810,20 @@ static int rptun_dev_reset(FAR struct rptun_priv_s *priv, unsigned long val)
 
           if (up_interrupt_context())
             {
+              if (timeout-- <= 0)
+                {
+                  break;
+                }
+
               up_udelay(1000);
             }
           else
             {
+              if (clock_compare(deadline, clock_systime_ticks()))
+                {
+                  break;
+                }
+
               nxsig_usleep(1000);
             }
         }
