@@ -313,8 +313,10 @@ static void serial_rtt_dmasend(FAR struct uart_dev_s *dev)
   FAR struct uart_dmaxfer_s *xfer = &dev->dmatx;
   size_t len;
 
-  /* The RTT library applies the configured SEGGER_RTT_MODE: skip or trim
-   * when the up-buffer is full, or block until the host makes room.
+  /* The channels of this driver are always configured with
+   * SEGGER_RTT_MODE_NO_BLOCK_TRIM, see serial_rtt_register(), whatever
+   * SEGGER_RTT_MODE_* selects for the other RTT users: the write never
+   * blocks, it takes what fits in the up-buffer and returns that count.
    */
 
   len = SEGGER_RTT_WriteNoLock(rtt->channel, xfer->buffer, xfer->length);
@@ -327,7 +329,8 @@ static void serial_rtt_dmasend(FAR struct uart_dev_s *dev)
 #ifndef CONFIG_SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL
   /* Non-blocking modes drop what did not fit.  Report the whole transfer
    * as sent so the data is not kept to wait for a host that may never
-   * read it.
+   * read it.  With SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL the rest stays in
+   * the serial TX buffer and is sent when the host has made room.
    */
 
   len = xfer->length + xfer->nlength;
