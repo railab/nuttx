@@ -3801,10 +3801,16 @@ config STM32_TIM1_QE
 config STM32_TIM1_QEPSC
 	int "TIM1 QE pulse prescaler"
 	depends on STM32_TIM1_QE
-	default 1
+	default 0
 	---help---
-		This prescaler divides the number of recorded encoder pulses,
-		limiting the count rate at the expense of resolution.
+		The value of the timer's prescaler register: the encoder edges
+		are divided by this value plus one, limiting the count rate at
+		the expense of resolution.
+
+		Keep it at 0 for a position that has to follow the shaft. The
+		prescaler counts edges whatever their direction, so with the
+		shaft dithering on an encoder edge every second edge is counted
+		the same way and the position drifts away from the shaft.
 
 config STM32_TIM2_QE
 	bool "TIM2 QE"
@@ -3816,10 +3822,16 @@ config STM32_TIM2_QE
 config STM32_TIM2_QEPSC
 	int "TIM2 QE pulse prescaler"
 	depends on STM32_TIM2_QE
-	default 1
+	default 0
 	---help---
-		This prescaler divides the number of recorded encoder pulses,
-		limiting the count rate at the expense of resolution.
+		The value of the timer's prescaler register: the encoder edges
+		are divided by this value plus one, limiting the count rate at
+		the expense of resolution.
+
+		Keep it at 0 for a position that has to follow the shaft. The
+		prescaler counts edges whatever their direction, so with the
+		shaft dithering on an encoder edge every second edge is counted
+		the same way and the position drifts away from the shaft.
 
 config STM32_TIM3_QE
 	bool "TIM3 QE"
@@ -3831,10 +3843,16 @@ config STM32_TIM3_QE
 config STM32_TIM3_QEPSC
 	int "TIM3 QE pulse prescaler"
 	depends on STM32_TIM3_QE
-	default 1
+	default 0
 	---help---
-		This prescaler divides the number of recorded encoder pulses,
-		limiting the count rate at the expense of resolution.
+		The value of the timer's prescaler register: the encoder edges
+		are divided by this value plus one, limiting the count rate at
+		the expense of resolution.
+
+		Keep it at 0 for a position that has to follow the shaft. The
+		prescaler counts edges whatever their direction, so with the
+		shaft dithering on an encoder edge every second edge is counted
+		the same way and the position drifts away from the shaft.
 
 config STM32_TIM4_QE
 	bool "TIM4 QE"
@@ -3846,10 +3864,16 @@ config STM32_TIM4_QE
 config STM32_TIM4_QEPSC
 	int "TIM4 QE pulse prescaler"
 	depends on STM32_TIM4_QE
-	default 1
+	default 0
 	---help---
-		This prescaler divides the number of recorded encoder pulses,
-		limiting the count rate at the expense of resolution.
+		The value of the timer's prescaler register: the encoder edges
+		are divided by this value plus one, limiting the count rate at
+		the expense of resolution.
+
+		Keep it at 0 for a position that has to follow the shaft. The
+		prescaler counts edges whatever their direction, so with the
+		shaft dithering on an encoder edge every second edge is counted
+		the same way and the position drifts away from the shaft.
 
 config STM32_TIM5_QE
 	bool "TIM5 QE"
@@ -3861,10 +3885,16 @@ config STM32_TIM5_QE
 config STM32_TIM5_QEPSC
 	int "TIM5 QE pulse prescaler"
 	depends on STM32_TIM5_QE
-	default 1
+	default 0
 	---help---
-		This prescaler divides the number of recorded encoder pulses,
-		limiting the count rate at the expense of resolution.
+		The value of the timer's prescaler register: the encoder edges
+		are divided by this value plus one, limiting the count rate at
+		the expense of resolution.
+
+		Keep it at 0 for a position that has to follow the shaft. The
+		prescaler counts edges whatever their direction, so with the
+		shaft dithering on an encoder edge every second edge is counted
+		the same way and the position drifts away from the shaft.
 
 config STM32_TIM8_QE
 	bool "TIM8 QE"
@@ -3876,10 +3906,16 @@ config STM32_TIM8_QE
 config STM32_TIM8_QEPSC
 	int "TIM8 QE pulse prescaler"
 	depends on STM32_TIM8_QE
-	default 1
+	default 0
 	---help---
-		This prescaler divides the number of recorded encoder pulses,
-		limiting the count rate at the expense of resolution.
+		The value of the timer's prescaler register: the encoder edges
+		are divided by this value plus one, limiting the count rate at
+		the expense of resolution.
+
+		Keep it at 0 for a position that has to follow the shaft. The
+		prescaler counts edges whatever their direction, so with the
+		shaft dithering on an encoder edge every second edge is counted
+		the same way and the position drifts away from the shaft.
 
 config STM32_QENCODER_FILTER
 	bool "Enable filtering on STM32 QEncoder input"
