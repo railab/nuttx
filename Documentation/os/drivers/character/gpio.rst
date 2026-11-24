@@ -274,6 +274,8 @@ On-chip GPIO ports as lower half:
 
 * ``CONFIG_NRF52_GPIOCHIP``: one ``OUTSET`` and one ``OUTCLR`` write per
   port, so pins going high change one write before pins going low.
+* ``CONFIG_STM32_GPIOCHIP``: one ``BSRR`` write per port, so the pins of
+  a port change at the same instant.
 
 .. code-block:: c
 
