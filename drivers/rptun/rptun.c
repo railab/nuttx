@@ -1784,10 +1784,10 @@ static int rptun_dev_reset(FAR struct rptun_priv_s *priv, unsigned long val)
         }
 
       /* nxsig_usleep() sleeps for at least one system tick, so counting
-       * iterations would stretch the timeout by up to USEC_PER_TICK / 1000.
-       * Measure the elapsed time in thread context instead.  In interrupt
-       * context the system clock may not advance, so count the busy-wait
-       * delays there.
+       * iterations alone would stretch the timeout by up to
+       * USEC_PER_TICK / 1000. Measure the elapsed time in thread context as
+       * well. In interrupt context the system clock may not advance, so
+       * only the busy-wait delays count there.
        */
 
       deadline = clock_systime_ticks() +
@@ -1808,13 +1808,20 @@ static int rptun_dev_reset(FAR struct rptun_priv_s *priv, unsigned long val)
                      RPTUN_GET_CPUNAME(priv->dev), timeout);
             }
 
+          /* The iteration count bounds the wait in both contexts: in
+           * thread context the deadline ends it first while the clock
+           * runs (an iteration lasts at least 1 ms), and the count when
+           * it does not (interrupts disabled, e.g. a reset from a panic
+           * notifier, where nxsig_usleep() cannot sleep either).
+           */
+
+          if (timeout-- <= 0)
+            {
+              break;
+            }
+
           if (up_interrupt_context())
             {
-              if (timeout-- <= 0)
-                {
-                  break;
-                }
-
               up_udelay(1000);
             }
           else
