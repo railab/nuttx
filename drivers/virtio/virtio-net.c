@@ -25,6 +25,7 @@
  ****************************************************************************/
 
 #include <nuttx/debug.h>
+#include <endian.h>
 #include <errno.h>
 #include <stdint.h>
 #include <string.h>
@@ -39,6 +40,7 @@
 #include <nuttx/percpu.h>
 #include <nuttx/virtio/virtio.h>
 #include <nuttx/net/wifi_sim.h>
+#include <nuttx/wqueue.h>
 
 #include "virtio-net.h"
 
@@ -49,6 +51,21 @@
 /* Virtio net feature bits */
 
 #define VIRTIO_NET_F_MAC      5
+#define VIRTIO_NET_F_STATUS   16
+
+/* Bits of the status field of the configuration space */
+
+#define VIRTIO_NET_S_LINK_UP  1
+
+/* How often the link of the device is read while the interface is up,
+ * when the device reports it (VIRTIO_NET_F_STATUS); 0 is never, and the
+ * carrier is on while the interface is up.
+ */
+
+#if CONFIG_DRIVERS_VIRTIO_NET_LINK_POLL_MS > 0
+#  define VIRTIO_NET_LINK_POLL
+#  define VIRTIO_NET_LINK_DELAY MSEC2TICK(CONFIG_DRIVERS_VIRTIO_NET_LINK_POLL_MS)
+#endif
 
 /* Virtio net header size and packet buffer size.  The num_buffers field at
  * the end of the header only exists when VIRTIO_F_VERSION_1 was negotiated.
@@ -145,6 +162,12 @@ struct virtio_net_priv_s
   int                       bufnum;    /* TX and RX Buffer number */
   int                       rxnum;     /* RX buffers in the virtqueue */
   size_t                    hdrsize;   /* Virtio net header size */
+
+#ifdef VIRTIO_NET_LINK_POLL
+  struct work_s             linkwork;  /* Reads the link while up */
+  volatile bool             linkpoll;  /* The link is read (up) */
+  bool                      linkup;    /* The link as last read */
+#endif
 };
 
 /* The virtio net header is placed right before the ETH header, follow shows
@@ -467,6 +490,72 @@ static void virtio_net_free_vq_buffers(FAR struct virtio_device *vdev)
     }
 }
 
+#ifdef VIRTIO_NET_LINK_POLL
+/****************************************************************************
+ * Name: virtio_net_link
+ *
+ * Description:
+ *   Whether the device reports its link up (VIRTIO_NET_S_LINK_UP).
+ *
+ ****************************************************************************/
+
+static bool virtio_net_link(FAR struct virtio_net_priv_s *priv)
+{
+  uint16_t status = 0;
+
+  virtio_read_config_bytes(priv->vdev,
+                           offsetof(struct virtio_net_config_s, status),
+                           &status, sizeof(status));
+
+  /* Little endian in a device of version 1, the guest's order before */
+
+  if (virtio_has_feature(priv->vdev, VIRTIO_F_VERSION_1))
+    {
+      status = le16toh(status);
+    }
+
+  return (status & VIRTIO_NET_S_LINK_UP) != 0;
+}
+
+/****************************************************************************
+ * Name: virtio_net_linkwork
+ *
+ * Description:
+ *   While the interface is up: the carrier on when the link of the device
+ *   comes up, off when it goes down (a cable pulled, QEMU's set_link).
+ *
+ ****************************************************************************/
+
+static void virtio_net_linkwork(FAR void *arg)
+{
+  FAR struct virtio_net_priv_s *priv = arg;
+  FAR struct netdev_lowerhalf_s *dev = (FAR struct netdev_lowerhalf_s *)priv;
+  bool linkup;
+
+  if (!priv->linkpoll)
+    {
+      return;
+    }
+
+  linkup = virtio_net_link(priv);
+  if (linkup != priv->linkup)
+    {
+      priv->linkup = linkup;
+      if (linkup)
+        {
+          netdev_lower_carrier_on(dev);
+        }
+      else
+        {
+          netdev_lower_carrier_off(dev);
+        }
+    }
+
+  work_queue(LPWORK, &priv->linkwork, virtio_net_linkwork, priv,
+             VIRTIO_NET_LINK_DELAY);
+}
+#endif
+
 /****************************************************************************
  * Name: virtio_net_ifup
  ****************************************************************************/
@@ -498,7 +587,30 @@ static int virtio_net_ifup(FAR struct netdev_lowerhalf_s *dev)
   if (priv->lower.wifi == NULL)
 #endif
     {
-      netdev_lower_carrier_on(dev);
+#ifdef VIRTIO_NET_LINK_POLL
+      if (virtio_has_feature(priv->vdev, VIRTIO_NET_F_STATUS))
+        {
+          /* The carrier follows the link of the device from now on */
+
+          priv->linkpoll = true;
+          priv->linkup   = virtio_net_link(priv);
+          if (priv->linkup)
+            {
+              netdev_lower_carrier_on(dev);
+            }
+          else
+            {
+              netdev_lower_carrier_off(dev);
+            }
+
+          work_queue(LPWORK, &priv->linkwork, virtio_net_linkwork, priv,
+                     VIRTIO_NET_LINK_DELAY);
+        }
+      else
+#endif
+        {
+          netdev_lower_carrier_on(dev);
+        }
     }
 
   return OK;
@@ -514,6 +626,15 @@ static int virtio_net_ifdown(FAR struct netdev_lowerhalf_s *dev)
   FAR struct virtqueue *vq = priv->vdev->vrings_info[VIRTIO_NET_RX].vq;
   FAR netpkt_t *pkt;
   int i;
+
+#ifdef VIRTIO_NET_LINK_POLL
+  /* The link is not read while the interface is down: a run of the work
+   * at this moment queues no other.
+   */
+
+  priv->linkpoll = false;
+  work_cancel_sync(LPWORK, &priv->linkwork);
+#endif
 
   /* Disable the Ethernet interrupt */
 
@@ -745,6 +866,9 @@ static int virtio_net_init(FAR struct virtio_net_priv_s *priv,
 
   virtio_set_status(vdev, VIRTIO_CONFIG_STATUS_DRIVER);
   virtio_negotiate_features(vdev, (1UL << VIRTIO_NET_F_MAC) |
+#ifdef VIRTIO_NET_LINK_POLL
+                                  (1UL << VIRTIO_NET_F_STATUS) |
+#endif
                                   (1UL << VIRTIO_F_ANY_LAYOUT), NULL);
   virtio_set_status(vdev, VIRTIO_CONFIG_FEATURES_OK);
 

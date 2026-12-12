@@ -126,6 +126,18 @@ config DRIVERS_VIRTIO_NET_BUFNUM
 		If this value equals to 0, use CONFIG_IOB_NBUFFERS / 4 for each.
 		Normally we get just a little improvement for >8 buffers, and very little for >32.
 
+config DRIVERS_VIRTIO_NET_LINK_POLL_MS
+	int "Virtio network link polling period (ms)"
+	default 0
+	depends on DRIVERS_VIRTIO_NET && SCHED_LPWORK
+	---help---
+		When not 0 and the device reports its link (VIRTIO_NET_F_STATUS),
+		the driver reads the link at this period while the interface is
+		up, and the carrier follows it: off while the link is down (a
+		cable pulled, "set_link <netdev> off" in the QEMU monitor), on
+		while it is up. With 0 the carrier is on while the interface is
+		up.
+
 config DRIVERS_VIRTIO_PING
 	bool "Virtio ping support"
 	default n
