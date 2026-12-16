@@ -54,6 +54,14 @@
 #  include "stm32_led1642gw.h"
 #endif
 
+#ifdef CONFIG_IOEXPANDER_ISO8200AQ
+#  include <nuttx/ioexpander/iso8200aq.h>
+#endif
+
+#ifdef CONFIG_GPIO_LOWER_HALF
+#  include <nuttx/ioexpander/gpio.h>
+#endif
+
 #include <arch/board/board.h>
 
 #include "nucleo-c071rb.h"
@@ -62,6 +70,20 @@
 /****************************************************************************
  * Pre-processor Definitions
  ****************************************************************************/
+
+/****************************************************************************
+ * Private Data
+ ****************************************************************************/
+
+#ifdef CONFIG_IOEXPANDER_ISO8200AQ
+/* X-NUCLEO-OUT02A1 (ISO8200AQ) on SPI1 */
+
+static struct iso8200aq_config_s g_iso8200aq_config =
+{
+  .id        = 0,
+  .frequency = 6000000,
+};
+#endif
 
 /****************************************************************************
  * Public Functions
@@ -80,6 +102,12 @@
 
 int stm32_bringup(void)
 {
+#if defined(CONFIG_IOEXPANDER_ISO8200AQ) && defined(CONFIG_STM32_SPI1)
+  FAR struct ioexpander_dev_s *ioe;
+#endif
+#if defined(CONFIG_IOEXPANDER_ISO8200AQ) && defined(CONFIG_GPIO_LOWER_HALF)
+  int i;
+#endif
   int ret;
 
   /* Initialize the board features common to all STM32 boards */
@@ -166,6 +194,32 @@ int stm32_bringup(void)
       syslog(LOG_ERR, "ERROR: board_led1642gw_initialize failed: %d\n",
              ret);
     }
+#endif
+
+#if defined(CONFIG_IOEXPANDER_ISO8200AQ) && defined(CONFIG_STM32_SPI1)
+  /* Initialize the ISO8200AQ (X-NUCLEO-OUT02A1) */
+
+  stm32_configgpio(GPIO_ISO8200AQ_OUTEN);
+  ioe = iso8200aq_initialize(g_spi1, &g_iso8200aq_config);
+  if (ioe == NULL)
+    {
+      syslog(LOG_ERR, "ERROR: iso8200aq_initialize failed\n");
+    }
+#ifdef CONFIG_GPIO_LOWER_HALF
+  else
+    {
+      /* OUT1-OUT8 as /dev/gpio0-7 */
+
+      for (i = 0; i < 8; i++)
+        {
+          ret = gpio_lower_half(ioe, i, GPIO_OUTPUT_PIN, i);
+          if (ret < 0)
+            {
+              syslog(LOG_ERR, "ERROR: gpio_lower_half failed: %d\n", ret);
+            }
+        }
+    }
+#endif
 #endif
 
   UNUSED(ret);

@@ -172,6 +172,16 @@
 #define GPIO_USART2_RX      (GPIO_USART2_RX_1|GPIO_SPEED_HIGH)    /* PA3 */
 #define GPIO_USART2_TX      (GPIO_USART2_TX_1|GPIO_SPEED_HIGH)    /* PA2 */
 
+/* SPI1 at arduino D13/D12/D11:
+ *   SPI1_SCK  - PA5, shared with LD1
+ *   SPI1_MISO - PA6
+ *   SPI1_MOSI - PA7
+ */
+
+#define GPIO_SPI1_SCK       (GPIO_SPI1_SCK_2|GPIO_SPEED_HIGH)     /* PA5 */
+#define GPIO_SPI1_MISO      (GPIO_SPI1_MISO_1|GPIO_SPEED_HIGH)    /* PA6 */
+#define GPIO_SPI1_MOSI      (GPIO_SPI1_MOSI_2|GPIO_SPEED_HIGH)    /* PA7 */
+
 /* Qencoder on TIM3:
  *   TIM3_CH1IN - PB4 (D5)
  *   TIM3_CH2IN - PC7 (D3)
