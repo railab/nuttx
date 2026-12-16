@@ -54,6 +54,14 @@
 #  include "stm32_led1642gw.h"
 #endif
 
+#ifdef CONFIG_IOEXPANDER_ISO8200AQ
+#  include <nuttx/ioexpander/iso8200aq.h>
+#endif
+
+#ifdef CONFIG_GPIO_GROUP
+#  include <nuttx/ioexpander/gpio_group.h>
+#endif
+
 #include <arch/board/board.h>
 
 #include "nucleo-c071rb.h"
@@ -62,6 +70,29 @@
 /****************************************************************************
  * Pre-processor Definitions
  ****************************************************************************/
+
+/****************************************************************************
+ * Private Data
+ ****************************************************************************/
+
+#ifdef CONFIG_IOEXPANDER_ISO8200AQ
+/* X-NUCLEO-OUT02A1 (ISO8200AQ) on SPI1 */
+
+static struct iso8200aq_config_s g_iso8200aq_config =
+{
+  .id        = 0,
+  .frequency = 6000000,
+};
+
+#ifdef CONFIG_GPIO_GROUP
+/* OUT1-OUT8, bit 0 first */
+
+static const uint8_t g_iso8200aq_pins[] =
+{
+  0, 1, 2, 3, 4, 5, 6, 7
+};
+#endif
+#endif
 
 /****************************************************************************
  * Public Functions
@@ -80,6 +111,9 @@
 
 int stm32_bringup(void)
 {
+#if defined(CONFIG_IOEXPANDER_ISO8200AQ) && defined(CONFIG_STM32_SPI1)
+  struct ioexpander_dev_s *ioe;
+#endif
   int ret;
 
   /* Initialize the board features common to all STM32 boards */
@@ -166,6 +200,31 @@ int stm32_bringup(void)
       syslog(LOG_ERR, "ERROR: board_led1642gw_initialize failed: %d\n",
              ret);
     }
+#endif
+
+#if defined(CONFIG_IOEXPANDER_ISO8200AQ) && defined(CONFIG_STM32_SPI1)
+  /* Initialize the ISO8200AQ (X-NUCLEO-OUT02A1) */
+
+  stm32_configgpio(GPIO_ISO8200AQ_OUTEN);
+  ioe = iso8200aq_initialize(g_spi1, &g_iso8200aq_config);
+  if (ioe == NULL)
+    {
+      syslog(LOG_ERR, "ERROR: iso8200aq_initialize failed\n");
+    }
+#ifdef CONFIG_GPIO_GROUP
+  else
+    {
+      /* All 8 outputs are driven with one write() to /dev/gpiogroup0 */
+
+      ret = gpio_group_register(ioe, g_iso8200aq_pins,
+                                sizeof(g_iso8200aq_pins),
+                                IOEXPANDER_DIRECTION_OUT, "/dev/gpiogroup0");
+      if (ret < 0)
+        {
+          syslog(LOG_ERR, "ERROR: gpio_group_register failed: %d\n", ret);
+        }
+    }
+#endif
 #endif
 
   UNUSED(ret);

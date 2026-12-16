@@ -32,6 +32,10 @@ if(CONFIG_ARCH_BUTTONS)
   list(APPEND SRCS stm32_buttons.c)
 endif()
 
+if(CONFIG_STM32_SPI)
+  list(APPEND SRCS stm32_spi.c)
+endif()
+
 if(CONFIG_ADC)
   list(APPEND SRCS stm32_adc.c)
 endif()

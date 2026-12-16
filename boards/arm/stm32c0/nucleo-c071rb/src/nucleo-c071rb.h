@@ -62,6 +62,16 @@
 #define GPIO_BTN_USER   (GPIO_INPUT | GPIO_PULLUP | GPIO_EXTI | \
                          GPIO_PORTC | GPIO_PIN13)
 
+/* X-NUCLEO-OUT02A1 expansion board (ISO8200AQ):
+ *   SS     - PA15 (D10)
+ *   OUT_EN - PB5 (D4)
+ */
+
+#define GPIO_ISO8200AQ_CS     (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_HIGH | \
+                               GPIO_OUTPUT_SET | GPIO_PORTA | GPIO_PIN15)
+#define GPIO_ISO8200AQ_OUTEN  (GPIO_OUTPUT | GPIO_PUSHPULL | GPIO_SPEED_HIGH | \
+                               GPIO_OUTPUT_SET | GPIO_PORTB | GPIO_PIN5)
+
 /****************************************************************************
  * Public Types
  ****************************************************************************/
@@ -99,6 +109,22 @@ int stm32_bringup(void);
 
 #ifdef CONFIG_ADC
 int stm32_adc_setup(void);
+#endif
+
+/****************************************************************************
+ * Name: stm32_spidev_initialize
+ *
+ * Description:
+ *   Configure the SPI chip selects and initialize the SPI buses.
+ *
+ ****************************************************************************/
+
+#ifdef CONFIG_STM32_SPI
+void stm32_spidev_initialize(void);
+#endif
+
+#ifdef CONFIG_STM32_SPI1
+extern struct spi_dev_s *g_spi1;
 #endif
 
 #endif /* __ASSEMBLY__ */
